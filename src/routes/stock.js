@@ -1,9 +1,15 @@
 import { z } from 'zod'
 
 const shipmentSchema = z.object({
-  ingredient: z.string().min(1),
-  quantity:   z.number().positive(),
-  unit:       z.string().min(1),
+  targetWarehouse: z.string().min(1),
+  ingredients: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        units: z.number().positive(),
+      })
+    )
+    .min(1),
 })
 
 export default async function stockRoute(app) {
@@ -14,6 +20,12 @@ export default async function stockRoute(app) {
       return reply.status(400).send({ error: result.error.flatten() })
     }
 
-    return reply.status(200).send({ received: result.data })
+    const outcome = app.shipmentService.registerShipment(result.data)
+
+    if (!outcome.success) {
+      return reply.status(422).send({ error: outcome.reason })
+    }
+
+    return reply.status(200).send({ shipment: outcome.shipment })
   })
 }
