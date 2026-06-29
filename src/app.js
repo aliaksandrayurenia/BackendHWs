@@ -7,21 +7,30 @@ import { WorkingHoursStrategy } from './services/strategies/workingHoursStrategy
 import { InMemoryShipmentRepository } from './repositories/shipmentRepository.js'
 import { OrderService } from './services/orderService.js'
 import { InMemoryOrderRepository } from './repositories/orderRepository.js'
+import { startExpirationJob } from './jobs/expirationJob.js'
+import { startStaleOrderWorker } from './jobs/staleOrderJob.js'
 
 export function buildApp({ shipmentService, orderService } = {}) {
   const app = Fastify()
 
+  const shipmentRepo = new InMemoryShipmentRepository()
+  const orderRepo = new InMemoryOrderRepository()
+
+  const { queue: staleOrderQueue } = startStaleOrderWorker(orderRepo)
+  startExpirationJob(shipmentRepo)
+
   const service =
     shipmentService ??
     new ShipmentService({
-      repository: new InMemoryShipmentRepository(),
+      repository: shipmentRepo,
       strategies: [new WorkingHoursStrategy()],
     })
 
   const orders =
     orderService ??
     new OrderService({
-      repository: new InMemoryOrderRepository(),
+      repository: orderRepo,
+      staleOrderQueue,
     })
 
   app.decorate('shipmentService', service)

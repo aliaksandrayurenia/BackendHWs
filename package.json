@@ -20,6 +20,7 @@
   "homepage": "https://github.com/aliaksandrayurenia/BackendHWs#readme",
   "description": "",
   "dependencies": {
+    "bullmq": "^5.79.2",
     "fastify": "^5.8.4",
     "zod": "^4.3.6"
   },

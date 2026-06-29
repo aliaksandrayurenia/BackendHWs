@@ -30,6 +30,14 @@ export class InMemoryOrderRepository {
     return updated
   }
 
+  markAsStale(id) {
+    const order = this.orders.get(id)
+    if (!order) return null
+    const updated = { ...order, status: 'stale' }
+    this.orders.set(id, updated)
+    return updated
+  }
+
   getAllOrders() {
     return Array.from(this.orders.values())
   }
