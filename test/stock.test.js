@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import app from '../src/app.js'
+import { buildApp } from '../src/app.js'
+import { ShipmentService } from '../src/services/shipmentService.js'
+import { InMemoryShipmentRepository } from '../src/repositories/shipmentRepository.js'
+
+const testService = new ShipmentService({
+  repository: new InMemoryShipmentRepository(),
+  strategies: [],
+})
+const app = buildApp({ shipmentService: testService })
 
 beforeAll(() => app.ready())
 afterAll(() => app.close())
@@ -18,8 +26,15 @@ describe('POST /stock', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/stock',
-      payload: { ingredient: 'flour', quantity: 10, unit: 'kg' },
+      payload: {
+        targetWarehouse: 'main',
+        ingredients: [{ id: 'flour', units: 50 }],
+      },
     })
     expect(res.statusCode).toBe(200)
+    expect(res.json().shipment).toMatchObject({
+      targetWarehouse: 'main',
+      ingredients: [{ id: 'flour', units: 50 }],
+    })
   })
 })
